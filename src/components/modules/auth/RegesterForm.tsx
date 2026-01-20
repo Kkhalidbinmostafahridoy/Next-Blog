@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
 import { useForm } from 'react-hook-form'
@@ -25,12 +26,13 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Github } from 'lucide-react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 
 const registerSchema = z
   .object({
-    username: z.string().min(3, 'Username must be at least 3 characters'),
-    email: z.string().email('Invalid email'),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
+    username: z.string().min(3),
+    email: z.string().email(),
+    password: z.string().min(6),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -38,8 +40,10 @@ const registerSchema = z
     path: ['confirmPassword'],
   })
 
+type RegisterFormValues = z.infer<typeof registerSchema>
+
 export default function RegisterForm() {
-  const form = useForm<z.infer<typeof registerSchema>>({
+  const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       username: '',
@@ -49,8 +53,19 @@ export default function RegisterForm() {
     },
   })
 
-  function onSubmit(values: z.infer<typeof registerSchema>) {
-    console.log('Register Data:', values)
+  const onSubmit = async (values: RegisterFormValues) => {
+    try {
+      const res = await register({
+        username: values.username,
+        email: values.email,
+        password: values.password,
+      })
+
+      toast.success('Registration successful')
+      console.log(res)
+    } catch (err: any) {
+      toast.error(err.message || 'Registration failed')
+    }
   }
 
   return (
@@ -61,7 +76,6 @@ export default function RegisterForm() {
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {/* Register Form */}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -71,7 +85,7 @@ export default function RegisterForm() {
                 <FormItem>
                   <FormLabel>Username</FormLabel>
                   <FormControl>
-                    <Input placeholder="shadcn" {...field} />
+                    <Input {...field} />
                   </FormControl>
                   <FormDescription>Your public display name</FormDescription>
                   <FormMessage />
@@ -86,7 +100,7 @@ export default function RegisterForm() {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="user@example.com" {...field} />
+                    <Input {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -100,7 +114,7 @@ export default function RegisterForm() {
                 <FormItem>
                   <FormLabel>Password</FormLabel>
                   <FormControl>
-                    <Input type="password" placeholder="••••••••" {...field} />
+                    <Input type="password" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -114,7 +128,7 @@ export default function RegisterForm() {
                 <FormItem>
                   <FormLabel>Confirm Password</FormLabel>
                   <FormControl>
-                    <Input type="password" placeholder="••••••••" {...field} />
+                    <Input type="password" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -124,31 +138,15 @@ export default function RegisterForm() {
             <Button type="submit" className="w-full">
               Create Account
             </Button>
-            {/* OAuth Buttons */}
           </form>
-          <div className="space-y-3">
-            <Button variant="outline" className="w-full">
-              <svg className="mr-2 h-4 w-4" viewBox="0 0 48 48">
-                <path
-                  fill="#FFC107"
-                  d="M43.6 20.4H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.6z"
-                />
-              </svg>
-              Continue with Google
-            </Button>
-
-            <Button variant="outline" className="w-full">
-              <Github className="mr-2 h-4 w-4" />
-              Continue with GitHub
-            </Button>
-          </div>
 
           <Separator />
-          <p className="mx-18">
-            Don't have account?{' '}
-            <span className="underline text-red">
-              <Link href="/Login">Login</Link>
-            </span>
+
+          <p className="text-center text-sm">
+            Already have an account?{' '}
+            <Link href="/login" className="underline">
+              Login
+            </Link>
           </p>
         </Form>
       </CardContent>
